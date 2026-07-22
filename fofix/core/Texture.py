@@ -205,5 +205,6 @@ class Texture:
         """Bind this texture to self.glTarget in the current OpenGL context"""
         if not glTarget:
             glTarget = self.glTarget
-        glBindTexture(glTarget, int(self.texture))
+        tex_id = int(self.texture[0]) if hasattr(self.texture, '__len__') else int(self.texture)
+        glBindTexture(glTarget, tex_id)
         glTexEnvf(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, self.texEnv)

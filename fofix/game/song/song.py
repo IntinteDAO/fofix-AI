@@ -305,7 +305,8 @@ class SongInfo(object):
 
             if result is not None:
                 try:
-                    self.__dict__.update(cPickle.loads(str(result[0])))
+                    raw_data = result[0] if isinstance(result[0], bytes) else bytes(result[0])
+                    self.__dict__.update(cPickle.loads(raw_data))
                     _songDB.execute('UPDATE `songinfo` SET `seen` = 1 WHERE `hash` = ?', [songhash])
                     log.debug('Song %s successfully loaded from cache.' % infoFileName)
                     return
@@ -2011,13 +2012,24 @@ class Song(object):
         for name, trackGroups in self.songTracks.items():
             for track in trackGroups:
                 if track:
-                    track.pause()
+                    if hasattr(track, '_mixstream') and hasattr(track._mixstream, 'is_playing') and track._mixstream.is_playing():
+                        track._pause_pos = track._mixstream.get_position()
+                        track._mixstream.stop()
+                        track._paused = True
+                    elif hasattr(track, 'pause'):
+                        track.pause()
 
     def unpause(self):
         for name, trackGroups in self.songTracks.items():
             for track in trackGroups:
                 if track:
-                    track.unpause()
+                    if getattr(track, '_paused', False):
+                        if hasattr(track, '_pause_pos') and track._pause_pos is not None:
+                            track._mixstream.seek(track._pause_pos)
+                        track._mixstream.play(track._channel.id)
+                        track._paused = False
+                    elif hasattr(track, 'unpause'):
+                        track.unpause()
 
 
     def setInstrumentVolume(self, volume, part):
@@ -2341,6 +2353,8 @@ class MidiReader(midi.MidiOutStream):
         self.addTempoEvent(Tempo(bpm))
 
     def sequence_name(self, text):
+        if isinstance(text, bytes):
+            text = text.decode('utf-8', 'ignore')
         self.partnumber = None
 
         for part in self.song.parts:
@@ -2451,6 +2465,8 @@ class MidiReader(midi.MidiOutStream):
     # to find these markers and count the notes and add a new text event
     # containing each solo's note count
     def text(self, text):
+        if isinstance(text, bytes):
+            text = text.decode('utf-8', 'ignore')
         if text.find("GNMIDI") < 0:  # to filter out the midi class illegal usage / trial timeout messages
             # if sequence name is PART VOCALS then look for text event lyrics
             if self.vocalTrack:
@@ -2844,6 +2860,8 @@ class MidiPartsDiffReader(midi.MidiOutStream):
 
     def sequence_name(self, text):
         """ Track name encountered in file, see if we can match it to an instrument part. """
+        if isinstance(text, bytes):
+            text = text.decode('utf-8', 'ignore')
 
         if self.logSections == 1:
             tempText = "MIDI sequence_name found: " + text + ", recognized and added to list as "
