@@ -352,6 +352,9 @@ class xgettext(Command):
 # Add the common arguments to setup().
 # This includes arguments to cause FoFiX's extension modules to be built.
 setup_args.update({
+  'name': 'fofix',
+  'version': Version.version(),
+  'packages': ['fofix', 'fofix.core', 'fofix.game', 'fofix.fretwork', 'fofix.fretwork.midi'],
   'options': options,
   'cmdclass': {'install': install, 'msgfmt': msgfmt, 'xgettext': xgettext},
 })

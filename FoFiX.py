@@ -52,6 +52,7 @@ import PIL.MpoImagePlugin
 import PIL.PpmImagePlugin
 import PIL.TiffImagePlugin
 import PIL.PngImagePlugin
+import fofix
 from fretwork import log
 
 from fofix.core import Version
