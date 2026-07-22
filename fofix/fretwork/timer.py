@@ -27,10 +27,10 @@ import time
 # But time isnt as good as clock on windows
 # If we move to python 3.3+ we can move to solely time.monotonic()
 # If time is not monitonic the timer could get negitive delta values (bad)
-if platform.system() == "Windows":
-    timeFunc = time.clock
+if hasattr(time, 'perf_counter'):
+    timeFunc = lambda: time.perf_counter() * 1000.0
 else:
-    timeFunc = time.time
+    timeFunc = lambda: time.time() * 1000.0
 
 
 class Timer:
@@ -41,8 +41,9 @@ class Timer:
         self.tickDelta = 0
 
     def time(self):
-        """Get current time in milliseconds"""
-        return timeFunc() * 1000
+        """Return the current time in milliseconds"""
+
+        return timeFunc()
 
     def delta_time(self):
         """Return time delta since startTime"""
@@ -98,9 +99,11 @@ class FpsTimer(Timer):
         if fps:
             endtime = 1000.0 / fps
 
-            # Limit FPS
-            # pygame did a very inaccurate job because the input value
-            # needed to be an integer
+            # Limit FPS cleanly without 100% CPU busy-waiting
             while True:
-                if endtime <= (self.time() - self.currentTime):
+                elapsed = self.time() - self.currentTime
+                remaining = (endtime - elapsed) / 1000.0
+                if remaining <= 0:
                     break
+                if remaining > 0.001:
+                    time.sleep(remaining * 0.5)

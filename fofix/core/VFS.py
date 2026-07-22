@@ -383,7 +383,7 @@ def openSqlite3(path):
     try:
         dbName = resolveWrite(path)
         os.chdir(os.path.dirname(dbName))
-        return sqlite3.Connection(os.path.basename(dbName))
+        return sqlite3.connect(os.path.basename(dbName), timeout=30.0)
     finally:
         os.chdir(oldcwd)
 
