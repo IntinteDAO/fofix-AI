@@ -3250,7 +3250,7 @@ class GuitarScene(BandPlayBaseScene):
 
             # this detects the end of the song and displays "you rock"
             # this detects the end of the song and displays "you rock"
-            if self.countdown <= 0 and not self.song.isPlaying() and not self.done and not self.pause and self.resumeCountdown <= 0 and not self.songEnded:
+            if self.countdown <= 0 and not self.song.isPlaying() and not self.done and not self.pause and not self.failed and self.resumeCountdown <= 0 and not self.songEnded:
                 # must render fail message in render function, set and check flag here
                 self.songEnded = True
                 self.youRock = True
